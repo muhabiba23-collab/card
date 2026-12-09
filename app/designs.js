@@ -263,9 +263,11 @@
     // every element sits in its own box, so it can be moved, resized, re-fonted and re-coloured on its own
     const W = (k, html) => {
       if (!html) return '';
+      const hid = (cu.hidden || {})[k];
+      if (hid && !o.editable) return '';
       const off = (cu.offsets || {})[k] || [0, 0], sc = (cu.scales || {})[k] || 1, f = (cu.fonts || {})[k], c = (cu.colors || {})[k];
       const sel = o.selected === k;
-      return `<div data-k="${k}" class="ck${f ? ' kf' : ''}${c ? ' kc' : ''}" style="position:relative;min-width:0;max-width:100%;transform:translate(${off[0]}px,${off[1]}px) scale(${sc});${f ? `--kf:${STUDIO_FONTS[f]};` : ''}${c ? `--kc:${c};` : ''}${sel ? 'outline:2px dashed #3B82F6;outline-offset:3px;border-radius:6px;background:rgba(59,130,246,.10);z-index:5;' : ''}${o.editable ? 'cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;' : ''}">${html}</div>`;
+      return `<div data-k="${k}" class="ck${f ? ' kf' : ''}${c ? ' kc' : ''}" style="position:relative;min-width:0;max-width:100%;transform:translate(${off[0]}px,${off[1]}px) scale(${sc});${f ? `--kf:${STUDIO_FONTS[f]};` : ''}${c ? `--kc:${c};` : ''}${sel ? 'outline:2px dashed #3B82F6;outline-offset:3px;border-radius:6px;background:rgba(59,130,246,.10);z-index:5;' : ''}${o.editable ? 'cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;' : ''}${hid ? 'opacity:.22;' : ''}">${html}</div>`;
     };
     const metal = d.metal ? METALS[d.metal] : null;
     const font = FONT[d.font || 'sans'];

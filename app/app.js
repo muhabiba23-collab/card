@@ -339,7 +339,7 @@
     const o = S.settings.orientation, d = view.d;
     d.custom = d.custom || {};
     const c = d.custom[o] = d.custom[o] || {};
-    ['offsets', 'scales', 'fonts', 'colors'].forEach((k) => { c[k] = c[k] || {}; });
+    ['offsets', 'scales', 'fonts', 'colors', 'hidden'].forEach((k) => { c[k] = c[k] || {}; });
     return c;
   }
   function openStudio() {
@@ -361,8 +361,10 @@
       body = `<div class="box">
         ${row('CARD SHAPE', opt('Vertical', S.settings.orientation === 'portrait', 'sorient', 'data-o="portrait"') + opt('Horizontal', S.settings.orientation === 'landscape', 'sorient', 'data-o="landscape"'))}
         <p class="muted" style="margin:0">Tap anything on the card, then drag it with your finger. Pinch with two fingers, or use A− / A+, to make only that thing bigger or smaller.</p>
-        ${row('SELECT', ITEMS.map(([k, l]) => opt(l, sel === k, 'ssel', `data-k="${k}"`)).join(''))}</div>` +
+        ${row('SELECT', ITEMS.map(([k, l]) => opt((c.hidden[k] ? '🚫 ' : '') + l, sel === k, 'ssel', `data-k="${k}"`)).join(''))}</div>` +
         (sel ? `<div class="box"><h2>${it ? it[1] : sel}</h2>
+          <div class="two"><button class="btn ${c.hidden[sel] ? 'pri' : 'line'}" style="flex:1" data-a="shide">${c.hidden[sel] ? '👁 Show it on the card' : '🚫 Hide it from the card'}</button></div>
+          ${sel === 'qr' ? `<div class="two"><button class="btn ${d.layout.pill ? 'line' : 'pri'}" style="flex:1" data-a="spill">${d.layout.pill ? 'Remove “Scan to Connect”' : 'Add “Scan to Connect”'}</button></div>` : ''}
           <div class="tool" style="background:var(--surface2)"><button class="ib" data-a="ssize" data-d="-0.1" aria-label="Smaller">−</button><b>Size ${Math.round((c.scales[sel] || 1) * 100)}%</b><button class="ib" data-a="ssize" data-d="0.1" aria-label="Bigger">+</button></div>
           ${row('MOVE A LITTLE', '<button class="ib" data-a="nudge" data-x="-4" data-y="0" aria-label="Left">←</button><button class="ib" data-a="nudge" data-x="0" data-y="-4" aria-label="Up">↑</button><button class="ib" data-a="nudge" data-x="0" data-y="4" aria-label="Down">↓</button><button class="ib" data-a="nudge" data-x="4" data-y="0" aria-label="Right">→</button>')}
           ${it && it[2] ? `<label class="f">TEXT<input id="stext" data-field="${it[2]}" value="${esc(v.p[it[2]])}"></label>` : ''}
@@ -715,13 +717,14 @@
       case 'nudge': if (view.sel) { const c = cu(), o = c.offsets[view.sel] || [0, 0]; c.offsets[view.sel] = [o[0] + Number(el.dataset.x), o[1] + Number(el.dataset.y)]; renderStage(); } break;
       case 'sfont': { const c = cu(); if (c.fonts[view.sel] === el.dataset.f) delete c.fonts[view.sel]; else c.fonts[view.sel] = el.dataset.f; view.keepScroll = window.scrollY; render(); view.keepScroll = 0; break; }
       case 'scolor': { const c = cu(); if (c.colors[view.sel] === el.dataset.c) delete c.colors[view.sel]; else c.colors[view.sel] = el.dataset.c; view.keepScroll = window.scrollY; render(); view.keepScroll = 0; break; }
-      case 'sresetone': if (view.sel) { const c = cu(); ['offsets', 'scales', 'fonts', 'colors'].forEach((x) => delete c[x][view.sel]); view.keepScroll = window.scrollY; render(); view.keepScroll = 0; } break;
+      case 'sresetone': if (view.sel) { const c = cu(); ['offsets', 'scales', 'fonts', 'colors', 'hidden'].forEach((x) => delete c[x][view.sel]); view.keepScroll = window.scrollY; render(); view.keepScroll = 0; } break;
       case 'sresetall': if (confirm('Put every element back where it was?')) { view.d.custom = {}; render(); } break;
       case 'sorient': st.orientation = el.dataset.o; save(); view.sel = null; render(); break;
       case 'sbg': { const b = BG_PAIRS[Number(el.dataset.i)]; view.d.bg = b.slice(); if (view.d.template !== 'split') { const lt = D.isLight(b[1]); view.d.ink = lt ? '#111111' : '#F5F5F4'; view.d.sub = lt ? '#475569' : '#C9C9C9'; } restudio(); break; }
       case 'saccent': { const a2 = el.dataset.c; if (view.d.template === 'split') view.d.split = { main: a2, deep: deepen(a2) }; else view.d.accent = a2; view.keepScroll = window.scrollY; render(); view.keepScroll = 0; break; }
       case 'smetal': view.d.metal = el.dataset.m; view.d.accent = D.METALS[el.dataset.m].mid; restudio(); break;
       case 'sink': view.d.ink = el.dataset.c; view.d.sub = el.dataset.c; restudio(); break;
+      case 'shide': { const c = cu(); if (c.hidden[view.sel]) delete c.hidden[view.sel]; else c.hidden[view.sel] = true; restudio(); break; }
       case 'sclean': view.d.clean = Object.assign({}, view.d.clean, { [el.dataset.p]: el.dataset.v }); restudio(); break;
       case 'slayout': { const val = el.dataset.v; view.d.layout = Object.assign({}, view.d.layout, { [el.dataset.k]: val === 'true' ? true : val === 'false' ? false : val }); restudio(); break; }
       case 'spill': view.d.layout = Object.assign({}, view.d.layout, { pill: !view.d.layout.pill }); restudio(); break;
