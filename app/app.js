@@ -328,10 +328,12 @@
   /* ---------- card studio ---------- */
   const ITEMS = [['name', 'Name', 'name'], ['title', 'Job title', 'title'], ['company', 'Company', 'company'], ['logo', 'Logo'], ['avatar', 'Photo'],
     ['phone', 'Mobile', 'phone'], ['email', 'Email', 'email'], ['web', 'Website', 'website'], ['location', 'City', 'location'], ['qr', 'QR code'], ['divider', 'Line']];
-  const FONT_LABEL = { modern: 'Modern', light: 'Light', condensed: 'Narrow', classic: 'Classic', elegant: 'Elegant', script: 'Script', code: 'Code', playful: 'Playful' };
+  const FONT_LABEL = { modern: 'Modern', light: 'Light', condensed: 'Condensed', classic: 'Classic', elegant: 'Elegant', script: 'Script', code: 'Code', playful: 'Playful' };
   const SWATCH = ['#FFFFFF', '#111111', '#6B7280', '#D4B26A', '#E9CF8A', '#B91C1C', '#EF4444', '#EA580C', '#F59E0B', '#15803D', '#34D399', '#0EA5E9', '#2563EB', '#1E3A8A', '#7C3AED', '#DB2777'];
-  const BG_PAIRS = [['#16161A', '#060607'], ['#FFFFFF', '#FFFFFF'], ['#F5F0E6', '#EAD7B7'], ['#0B1530', '#14295A'], ['#0E3B2E', '#041A13'], ['#251C5C', '#0B0820'], ['#2A2D33', '#17191D'], ['#FBEDEA', '#EBCBC4'], ['#0E7490', '#0B3B4F'], ['#7F1D1D', '#2A0A0A'], ['#F1ECFD', '#DDD3FA'], ['#E9F1EA', '#C9DEC9']];
-  const ACCENTS = ['#D4B26A', '#C0C0C0', '#2563EB', '#60A5FA', '#22D3EE', '#0E9F9E', '#15803D', '#A3E635', '#F97316', '#D7262E', '#DB2777', '#7C3AED'];
+  const BG_PAIRS = [['#16161A', '#060607'], ['#0B1530', '#14295A'], ['#0E3B2E', '#041A13'], ['#251C5C', '#0B0820'], ['#2A2D33', '#17191D'], ['#1C1416', '#0B0708'],
+    ['#FFFFFF', '#FFFFFF'], ['#FBF8F2', '#EDE7DB'], ['#FBEDEA', '#EBCBC4'], ['#EEF3FF', '#DDE7FF'], ['#E9F7F1', '#CFEDE0'], ['#FFE9C9', '#F3B387'],
+    ['#2E1A47', '#E0674A'], ['#0E7490', '#0B3B4F'], ['#D5D9DF', '#A3ABB6'], ['#7F1D1D', '#1C0A0A']];
+  const ACCENTS = ['#D4B26A', '#E2A598', '#C7CBD1', '#D28B52', '#EF4444', '#2563EB', '#60A5FA', '#22D3EE', '#00E08A', '#A3E635', '#F97316', '#FF3D7F', '#7C3AED', '#0E9F9E', '#111111', '#FFFFFF'];
   const deepen = (hex) => { const v = parseInt(hex.slice(1), 16); const f = (x) => Math.round(x * 0.72).toString(16).padStart(2, '0'); return '#' + f(v >> 16) + f((v >> 8) & 255) + f(v & 255); };
   function cu() {
     const o = S.settings.orientation, d = view.d;
@@ -344,38 +346,61 @@
     const base = current();
     go({ name: 'studio', d: JSON.parse(JSON.stringify(base)), p: Object.assign({}, S.profile), sel: null, tab: 'move' });
   }
+  const BAND = { none: 'None', grid: 'Grid', diag: 'Pattern', glowTR: 'Glow', fadeR: 'Fade', nodes: 'Nodes', ecg: 'Pulse line', waves: 'Waves', glowBL: 'Glow', skyline: 'Skyline', dunes: 'Dunes', code: 'Code',
+    hairlines: 'Gold lines', leftBar: 'Side bar', double: 'Double frame', tab: 'Top tab', cmyk: 'Color strip', topHair: 'Top line' };
+  const SIZE_LIMITS = { avatar: [56, 120, 4], name: [16, 32, 1], text: [10, 15, 0.5], qr: [80, 170, 6], logo: [20, 56, 2] };
+  const SIZE_LABEL = { avatar: 'Photo', name: 'Name', text: 'Details', qr: 'QR code', logo: 'Logo' };
+  const INKS = ['#FFFFFF', '#F5F1E8', '#E5E7EB', '#111111', '#0B1220', '#2B2418', '#3B2416', '#1E1B4B'];
   function studioView() {
     const v = view, d = v.d, sel = v.sel, it = ITEMS.find((x) => x[0] === sel);
     const c = cu();
+    const row = (label, inner) => `<span class="muted" style="font-weight:700;font-size:11px">${label}</span><div class="chips">${inner}</div>`;
+    const opt = (label, on, a, extra) => `<button class="chip ${on ? 'on' : ''}" data-a="${a}" ${extra || ''}>${label}</button>`;
     let body = '';
     if (v.tab === 'move') {
-      body = `<div class="box"><p class="muted" style="margin:0">Tap anything on the card, then drag it with your finger. Pinch with two fingers, or use A− / A+, to make only that thing bigger or smaller.</p>
-        <div class="chips">${ITEMS.map(([k, l]) => `<button class="chip ${sel === k ? 'on' : ''}" data-a="ssel" data-k="${k}">${l}</button>`).join('')}</div></div>` +
+      body = `<div class="box">
+        ${row('CARD SHAPE', opt('Vertical', S.settings.orientation === 'portrait', 'sorient', 'data-o="portrait"') + opt('Horizontal', S.settings.orientation === 'landscape', 'sorient', 'data-o="landscape"'))}
+        <p class="muted" style="margin:0">Tap anything on the card, then drag it with your finger. Pinch with two fingers, or use A− / A+, to make only that thing bigger or smaller.</p>
+        ${row('SELECT', ITEMS.map(([k, l]) => opt(l, sel === k, 'ssel', `data-k="${k}"`)).join(''))}</div>` +
         (sel ? `<div class="box"><h2>${it ? it[1] : sel}</h2>
+          <div class="tool" style="background:var(--surface2)"><button class="ib" data-a="ssize" data-d="-0.1" aria-label="Smaller">−</button><b>Size ${Math.round((c.scales[sel] || 1) * 100)}%</b><button class="ib" data-a="ssize" data-d="0.1" aria-label="Bigger">+</button></div>
+          ${row('MOVE A LITTLE', '<button class="ib" data-a="nudge" data-x="-4" data-y="0" aria-label="Left">←</button><button class="ib" data-a="nudge" data-x="0" data-y="-4" aria-label="Up">↑</button><button class="ib" data-a="nudge" data-x="0" data-y="4" aria-label="Down">↓</button><button class="ib" data-a="nudge" data-x="4" data-y="0" aria-label="Right">→</button>')}
           ${it && it[2] ? `<label class="f">TEXT<input id="stext" data-field="${it[2]}" value="${esc(v.p[it[2]])}"></label>` : ''}
-          <span class="muted" style="font-weight:700;font-size:11px">MOVE A LITTLE</span>
-          <div class="two" style="justify-content:center"><button class="ib" data-a="nudge" data-x="-4" data-y="0">←</button><button class="ib" data-a="nudge" data-x="0" data-y="-4">↑</button><button class="ib" data-a="nudge" data-x="0" data-y="4">↓</button><button class="ib" data-a="nudge" data-x="4" data-y="0">→</button></div>
-          ${['qr', 'avatar', 'logo', 'divider'].includes(sel) ? '' : `<span class="muted" style="font-weight:700;font-size:11px">FONT</span>
-          <div class="chips">${Object.keys(FONT_LABEL).map((f) => `<button class="chip ${c.fonts[sel] === f ? 'on' : ''}" data-a="sfont" data-f="${f}" style="font-family:${D.STUDIO_FONTS[f]}">${FONT_LABEL[f]}</button>`).join('')}</div>`}
-          ${['qr', 'avatar', 'logo'].includes(sel) ? '' : `<span class="muted" style="font-weight:700;font-size:11px">COLOUR</span>
-          <div class="chips" style="gap:9px">${SWATCH.map((col) => `<button class="sw ${c.colors[sel] === col ? 'on' : ''}" style="background:${col};width:34px;height:34px" data-a="scolor" data-c="${col}" aria-label="Colour ${col}"></button>`).join('')}</div>`}
-          <button class="btn line sm" data-a="sresetone">Put ${it ? it[1].toLowerCase() : 'it'} back to how it was</button></div>` : '');
+          ${['qr', 'avatar', 'logo', 'divider'].includes(sel) ? '' : row('FONT', Object.keys(FONT_LABEL).map((f) => `<button class="chip ${c.fonts[sel] === f ? 'on' : ''}" data-a="sfont" data-f="${f}" style="font-family:${D.STUDIO_FONTS[f]}">${FONT_LABEL[f]}</button>`).join(''))}
+          ${['qr', 'avatar', 'logo'].includes(sel) ? '' : row('COLOR', SWATCH.map((col) => `<button class="sw ${c.colors[sel] === col ? 'on' : ''}" style="background:${col};width:34px;height:34px" data-a="scolor" data-c="${col}" aria-label="Colour ${col}"></button>`).join(''))}
+          <button class="btn line sm" data-a="sresetone">Put it back as it was</button></div>` : '') +
+        `<button class="btn line" style="width:100%;margin-top:12px" data-a="sresetall">Reset everything I moved or changed</button>`;
     } else if (v.tab === 'colors') {
-      const isLux = d.template === 'lux', isSplit = d.template === 'split';
-      body = `<div class="box"><h2>Card background</h2><div class="chips" style="gap:9px">${BG_PAIRS.map((b, i) => `<button class="sw" style="background:linear-gradient(135deg,${b[0]},${b[1]})" data-a="sbg" data-i="${i}" aria-label="Background"></button>`).join('')}</div>
-        <h2>${isLux ? 'Metal' : 'Main colour'}</h2><div class="chips" style="gap:9px">${isLux
-          ? Object.keys(D.METALS).map((m) => `<button class="sw" style="background:linear-gradient(135deg,${D.METALS[m].stops.join(',')})" data-a="smetal" data-m="${m}" aria-label="${m}"></button>`).join('')
-          : ACCENTS.map((a) => `<button class="sw ${(isSplit ? d.split.main : d.accent) === a ? 'on' : ''}" style="background:${a}" data-a="saccent" data-c="${a}" aria-label="Colour ${a}"></button>`).join('')}</div>
-        <h2>Writing colour</h2><div class="chips" style="gap:9px">${['#FFFFFF', '#F5F1E8', '#E9CF8A', '#111111', '#1E293B', '#3B2416'].map((c2) => `<button class="sw" style="background:${c2}" data-a="sink" data-c="${c2}" aria-label="Writing ${c2}"></button>`).join('')}</div></div>`;
+      const isLux = d.template === 'lux', isSplit = d.template === 'split', isClean = d.template === 'clean';
+      const sw = (bg, on, a, extra, label) => `<button class="sw ${on ? 'on' : ''}" style="background:${bg}" data-a="${a}" ${extra} aria-label="${label}"></button>`;
+      body = `<div class="box">
+        ${row('BACKGROUND', BG_PAIRS.map((bp, i) => sw(`linear-gradient(135deg,${bp[0]},${bp[1]})`, d.bg[0] === bp[0] && d.bg[1] === bp[1], 'sbg', `data-i="${i}"`, 'Background')).join(''))}
+        ${isLux ? row('METAL', Object.keys(D.METALS).map((m) => sw(`linear-gradient(135deg,${D.METALS[m].stops.join(',')})`, d.metal === m, 'smetal', `data-m="${m}"`, m)).join('')) : ''}
+        ${!isLux ? row(isSplit ? 'MAIN COLOR' : 'ACCENT', ACCENTS.map((a2) => sw(a2, (isSplit ? d.split.main : d.accent) === a2, 'saccent', `data-c="${a2}"`, 'Colour ' + a2)).join('')) : ''}
+        ${row('TEXT', INKS.map((c2) => sw(c2, d.ink === c2, 'sink', `data-c="${c2}"`, 'Text ' + c2)).join(''))}
+        ${isClean ? row('TOP BAND', ['none', 'grid', 'diag', 'glowTR', 'fadeR', 'nodes', 'ecg'].map((h) => opt(BAND[h], d.clean.head === h, 'sclean', `data-p="head" data-v="${h}"`)).join('')) +
+          row('BOTTOM BAND', ['none', 'waves', 'grid', 'diag', 'glowBL', 'skyline', 'dunes', 'code'].map((h) => opt(BAND[h], d.clean.foot === h, 'sclean', `data-p="foot" data-v="${h}"`)).join('')) +
+          row('FRAME', ['none', 'hairlines', 'leftBar', 'double', 'tab', 'cmyk', 'topHair'].map((h) => opt(BAND[h], d.clean.frame === h, 'sclean', `data-p="frame" data-v="${h}"`)).join('')) : ''}</div>`;
+    } else if (v.tab === 'layout') {
+      const L = d.layout, lo = (label, k, val) => opt(label, L[k] === val, 'slayout', `data-k="${k}" data-v="${val}"`);
+      body = `<div class="box">
+        ${row('PHOTO / LOGO CIRCLE', lo('Center', 'avatar', 'center') + lo('Beside the name', 'avatar', 'left'))}
+        ${row('COMPANY ROW (TOP)', lo('Center', 'header', 'center') + lo('Left', 'header', 'left') + lo('Hidden', 'header', 'hidden'))}
+        ${row('CONTACT DETAILS', lo('Show', 'details', 'true') + lo('Hide', 'details', 'false'))}
+        ${row('ICONS', lo('Lines', 'icons', 'line') + lo('In circles', 'icons', 'circle'))}
+        ${row('QR CODE', lo('Plain', 'qrFrame', 'plain') + lo('With corners', 'qrFrame', 'corners') + opt(L.pill ? '“Scan to Connect” on' : '“Scan to Connect” off', L.pill, 'spill'))}
+        ${row('FONT', opt('Modern', (d.font || 'sans') === 'sans', 'scardfont', 'data-f="sans"') + opt('Classic serif', d.font === 'serif', 'scardfont', 'data-f="serif"') + opt('Code', d.font === 'mono', 'scardfont', 'data-f="mono"'))}</div>`;
     } else {
-      body = `<div class="box"><h2>Card shape</h2><div class="two"><button class="btn ${S.settings.orientation === 'portrait' ? 'pri' : 'line'}" style="flex:1" data-a="sorient" data-o="portrait">▯ Vertical</button><button class="btn ${S.settings.orientation === 'landscape' ? 'pri' : 'line'}" style="flex:1" data-a="sorient" data-o="landscape">▭ Horizontal</button></div>
-        <p class="muted" style="margin:0">Positions are kept separately for the vertical and the horizontal card.</p>
-        <button class="btn line" data-a="sresetall">Put everything back where it was</button>
-        ${d.id[0] === 'u' ? `<button class="btn line" style="color:#DC2626" data-a="sdelete">Delete this design</button>` : ''}</div>`;
+      body = `<div class="box">${Object.keys(SIZE_LIMITS).map((k) => {
+        const [mn, mx] = SIZE_LIMITS[k], val = d.sizes[k];
+        return `<div style="display:flex;align-items:center;gap:10px"><b style="flex:1;font-size:15px">${SIZE_LABEL[k]}</b><button class="ib" data-a="ssizes" data-k="${k}" data-d="-1" aria-label="Smaller ${SIZE_LABEL[k]}" ${val <= mn ? 'disabled' : ''}>−</button>
+          <div class="prog" style="width:90px"><i style="width:${((val - mn) / (mx - mn)) * 100}%"></i></div><button class="ib" data-a="ssizes" data-k="${k}" data-d="1" aria-label="Bigger ${SIZE_LABEL[k]}" ${val >= mx ? 'disabled' : ''}>+</button></div>`;
+      }).join('')}</div>`;
     }
-    return `<div class="wrap"><div class="top"><button class="ib" data-a="home" aria-label="Cancel">‹</button><h1 style="font-size:22px;flex:1">Card studio</h1><button class="btn pri sm" data-a="ssave"><img src="${ICON('check')}" alt="">Save</button></div>
+    if (d.id[0] === 'u') body += `<button class="btn line" style="width:100%;margin-top:12px;color:#DC2626;border-color:#FCA5A5" data-a="sdelete">Delete this design</button>`;
+    return `<div class="wrap"><div class="top"><button class="btn sm" data-a="home">Cancel</button><h1 style="font-size:20px;flex:1;text-align:center">Card studio</h1><button class="btn pri sm" data-a="ssave">Save</button></div>
       <div class="studio-stage"><div><div id="sstage" style="display:flex;justify-content:center;touch-action:none"></div><div id="stool" style="margin-top:8px"></div></div></div>
-      <div class="page"><div class="tabs">${[['move', 'Move & size'], ['colors', 'Colours'], ['shape', 'Shape']].map(([t, l]) => `<button class="${v.tab === t ? 'on' : ''}" data-a="stab" data-t="${t}">${l}</button>`).join('')}</div>${body}</div></div>`;
+      <div class="page"><div class="tabs">${[['move', 'Move'], ['colors', 'Colors'], ['layout', 'Layout'], ['sizes', 'Sizes']].map(([t, l]) => `<button class="${v.tab === t ? 'on' : ''}" data-a="stab" data-t="${t}">${l}</button>`).join('')}</div>${body}</div></div>`;
   }
   function renderStage() {
     const box = $('#sstage'); if (!box || view.name !== 'studio') return;
@@ -388,6 +413,7 @@
       ? `<div class="tool"><button class="ib" data-a="ssize" data-d="-0.1" aria-label="Smaller">A−</button><b>${it ? it[1] : view.sel} · ${Math.round(sc * 100)}%</b><button class="ib" data-a="ssize" data-d="0.1" aria-label="Bigger">A+</button><button class="ib" data-a="sresetone" aria-label="Reset">⟲</button></div>`
       : `<div class="tool"><b style="font-weight:600;color:var(--muted)">Tap anything on the card to change it</b></div>`;
   }
+  function restudio() { view.keepScroll = window.scrollY; render(); view.keepScroll = 0; }
   function setScale(k, val) { cu().scales[k] = Math.max(0.4, Math.min(3, Math.round(val * 100) / 100)); }
 
   // drag with one finger, pinch with two
@@ -685,17 +711,22 @@
       case 'studio': openStudio(); break;
       case 'stab': view.tab = el.dataset.t; render(); break;
       case 'ssel': view.sel = view.sel === el.dataset.k ? null : el.dataset.k; view.keepScroll = window.scrollY; render(); view.keepScroll = 0; break;
-      case 'ssize': if (view.sel) { setScale(view.sel, (cu().scales[view.sel] || 1) + Number(el.dataset.d)); renderStage(); } break;
+      case 'ssize': if (view.sel) { setScale(view.sel, (cu().scales[view.sel] || 1) + Number(el.dataset.d)); restudio(); } break;
       case 'nudge': if (view.sel) { const c = cu(), o = c.offsets[view.sel] || [0, 0]; c.offsets[view.sel] = [o[0] + Number(el.dataset.x), o[1] + Number(el.dataset.y)]; renderStage(); } break;
       case 'sfont': { const c = cu(); if (c.fonts[view.sel] === el.dataset.f) delete c.fonts[view.sel]; else c.fonts[view.sel] = el.dataset.f; view.keepScroll = window.scrollY; render(); view.keepScroll = 0; break; }
       case 'scolor': { const c = cu(); if (c.colors[view.sel] === el.dataset.c) delete c.colors[view.sel]; else c.colors[view.sel] = el.dataset.c; view.keepScroll = window.scrollY; render(); view.keepScroll = 0; break; }
       case 'sresetone': if (view.sel) { const c = cu(); ['offsets', 'scales', 'fonts', 'colors'].forEach((x) => delete c[x][view.sel]); view.keepScroll = window.scrollY; render(); view.keepScroll = 0; } break;
       case 'sresetall': if (confirm('Put every element back where it was?')) { view.d.custom = {}; render(); } break;
       case 'sorient': st.orientation = el.dataset.o; save(); view.sel = null; render(); break;
-      case 'sbg': { const b = BG_PAIRS[Number(el.dataset.i)]; view.d.bg = b.slice(); if (view.d.template !== 'split') { const lt = D.isLight(b[1]); view.d.ink = lt ? '#111111' : '#F5F5F4'; view.d.sub = lt ? '#475569' : '#C9C9C9'; } renderStage(); break; }
+      case 'sbg': { const b = BG_PAIRS[Number(el.dataset.i)]; view.d.bg = b.slice(); if (view.d.template !== 'split') { const lt = D.isLight(b[1]); view.d.ink = lt ? '#111111' : '#F5F5F4'; view.d.sub = lt ? '#475569' : '#C9C9C9'; } restudio(); break; }
       case 'saccent': { const a2 = el.dataset.c; if (view.d.template === 'split') view.d.split = { main: a2, deep: deepen(a2) }; else view.d.accent = a2; view.keepScroll = window.scrollY; render(); view.keepScroll = 0; break; }
-      case 'smetal': view.d.metal = el.dataset.m; view.d.accent = D.METALS[el.dataset.m].mid; renderStage(); break;
-      case 'sink': view.d.ink = el.dataset.c; view.d.sub = el.dataset.c; renderStage(); break;
+      case 'smetal': view.d.metal = el.dataset.m; view.d.accent = D.METALS[el.dataset.m].mid; restudio(); break;
+      case 'sink': view.d.ink = el.dataset.c; view.d.sub = el.dataset.c; restudio(); break;
+      case 'sclean': view.d.clean = Object.assign({}, view.d.clean, { [el.dataset.p]: el.dataset.v }); restudio(); break;
+      case 'slayout': { const val = el.dataset.v; view.d.layout = Object.assign({}, view.d.layout, { [el.dataset.k]: val === 'true' ? true : val === 'false' ? false : val }); restudio(); break; }
+      case 'spill': view.d.layout = Object.assign({}, view.d.layout, { pill: !view.d.layout.pill }); restudio(); break;
+      case 'scardfont': view.d.font = el.dataset.f; restudio(); break;
+      case 'ssizes': { const k = el.dataset.k, [mn, mx, stp] = SIZE_LIMITS[k]; view.d.sizes = Object.assign({}, view.d.sizes, { [k]: Math.max(mn, Math.min(mx, view.d.sizes[k] + stp * Number(el.dataset.d))) }); restudio(); break; }
       case 'ssave': {
         const d = view.d; S.myDesigns = S.myDesigns || [];
         if (d.id[0] === 'u' && S.myDesigns.some((x) => x.id === d.id)) S.myDesigns = S.myDesigns.map((x) => (x.id === d.id ? d : x));
