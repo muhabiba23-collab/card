@@ -139,7 +139,7 @@
   const groupName = (id) => (S.groups.find((g) => g.id === id) || {}).name || 'No group';
 
   /* ---------- designs ---------- */
-  const designs = () => D.BUILTIN;
+  const designs = () => (S.myDesigns || []).concat(D.BUILTIN);
   const current = () => designs().find((d) => d.id === S.settings.designId) || designs()[0];
   function cardHtml(d, maxW, maxH, withQr) {
     const r = D.renderCard(d, S.profile, { orientation: S.settings.orientation, vcard: withQr ? vcard(S.profile) : '', nfc: false });
@@ -157,6 +157,7 @@
     else if (view.name === 'review') app.innerHTML = reviewView();
     else if (view.name === 'scan') app.innerHTML = scanView();
     else if (view.name === 'import') app.innerHTML = importView();
+    else if (view.name === 'studio') { app.innerHTML = studioView(); renderStage(); }
     if (view.name === 'scan') startCamera(); else stopCamera();
     window.scrollTo(0, view.keepScroll || 0);
   }
@@ -175,6 +176,10 @@
         <button class="name" data-a="gallery"><b>${esc(d.name)}</b><small>${i + 1} / ${list.length} · tap to see all</small></button>
         <button class="ib" data-a="next" aria-label="Next design">›</button>
         <button class="ib" data-a="orient" aria-label="Vertical or horizontal">${S.settings.orientation === 'portrait' ? '▭' : '▯'}</button>
+      </div>
+      <div class="edit-row">
+        <button class="btn pri" data-a="studio"><img src="${ICON('palette')}" alt="">Edit design</button>
+        <button class="btn" data-a="edit"><img src="${ICON('pencil')}" alt="">My details</button>
       </div>
       <div class="actions">
         <button class="act pri" data-a="manual" aria-label="Add a contact by hand"><span class="plus">+</span></button>
@@ -319,6 +324,109 @@
           <div class="two"><button class="btn pri" style="flex:1" data-a="nextbatch" ${count ? '' : 'disabled'}>Next batch</button><button class="btn" style="flex:1;background:#0B1220;color:#FFF" data-a="saveimport">Save (${assigned + count})</button></div></div>
       </div></div>`;
   }
+
+  /* ---------- card studio ---------- */
+  const ITEMS = [['name', 'Name', 'name'], ['title', 'Job title', 'title'], ['company', 'Company', 'company'], ['logo', 'Logo'], ['avatar', 'Photo'],
+    ['phone', 'Mobile', 'phone'], ['email', 'Email', 'email'], ['web', 'Website', 'website'], ['location', 'City', 'location'], ['qr', 'QR code'], ['divider', 'Line']];
+  const FONT_LABEL = { modern: 'Modern', light: 'Light', condensed: 'Narrow', classic: 'Classic', elegant: 'Elegant', script: 'Script', code: 'Code', playful: 'Playful' };
+  const SWATCH = ['#FFFFFF', '#111111', '#6B7280', '#D4B26A', '#E9CF8A', '#B91C1C', '#EF4444', '#EA580C', '#F59E0B', '#15803D', '#34D399', '#0EA5E9', '#2563EB', '#1E3A8A', '#7C3AED', '#DB2777'];
+  const BG_PAIRS = [['#16161A', '#060607'], ['#FFFFFF', '#FFFFFF'], ['#F5F0E6', '#EAD7B7'], ['#0B1530', '#14295A'], ['#0E3B2E', '#041A13'], ['#251C5C', '#0B0820'], ['#2A2D33', '#17191D'], ['#FBEDEA', '#EBCBC4'], ['#0E7490', '#0B3B4F'], ['#7F1D1D', '#2A0A0A'], ['#F1ECFD', '#DDD3FA'], ['#E9F1EA', '#C9DEC9']];
+  const ACCENTS = ['#D4B26A', '#C0C0C0', '#2563EB', '#60A5FA', '#22D3EE', '#0E9F9E', '#15803D', '#A3E635', '#F97316', '#D7262E', '#DB2777', '#7C3AED'];
+  const deepen = (hex) => { const v = parseInt(hex.slice(1), 16); const f = (x) => Math.round(x * 0.72).toString(16).padStart(2, '0'); return '#' + f(v >> 16) + f((v >> 8) & 255) + f(v & 255); };
+  function cu() {
+    const o = S.settings.orientation, d = view.d;
+    d.custom = d.custom || {};
+    const c = d.custom[o] = d.custom[o] || {};
+    ['offsets', 'scales', 'fonts', 'colors'].forEach((k) => { c[k] = c[k] || {}; });
+    return c;
+  }
+  function openStudio() {
+    const base = current();
+    go({ name: 'studio', d: JSON.parse(JSON.stringify(base)), p: Object.assign({}, S.profile), sel: null, tab: 'move' });
+  }
+  function studioView() {
+    const v = view, d = v.d, sel = v.sel, it = ITEMS.find((x) => x[0] === sel);
+    const c = cu();
+    let body = '';
+    if (v.tab === 'move') {
+      body = `<div class="box"><p class="muted" style="margin:0">Tap anything on the card, then drag it with your finger. Pinch with two fingers, or use A− / A+, to make only that thing bigger or smaller.</p>
+        <div class="chips">${ITEMS.map(([k, l]) => `<button class="chip ${sel === k ? 'on' : ''}" data-a="ssel" data-k="${k}">${l}</button>`).join('')}</div></div>` +
+        (sel ? `<div class="box"><h2>${it ? it[1] : sel}</h2>
+          ${it && it[2] ? `<label class="f">TEXT<input id="stext" data-field="${it[2]}" value="${esc(v.p[it[2]])}"></label>` : ''}
+          <span class="muted" style="font-weight:700;font-size:11px">MOVE A LITTLE</span>
+          <div class="two" style="justify-content:center"><button class="ib" data-a="nudge" data-x="-4" data-y="0">←</button><button class="ib" data-a="nudge" data-x="0" data-y="-4">↑</button><button class="ib" data-a="nudge" data-x="0" data-y="4">↓</button><button class="ib" data-a="nudge" data-x="4" data-y="0">→</button></div>
+          ${['qr', 'avatar', 'logo', 'divider'].includes(sel) ? '' : `<span class="muted" style="font-weight:700;font-size:11px">FONT</span>
+          <div class="chips">${Object.keys(FONT_LABEL).map((f) => `<button class="chip ${c.fonts[sel] === f ? 'on' : ''}" data-a="sfont" data-f="${f}" style="font-family:${D.STUDIO_FONTS[f]}">${FONT_LABEL[f]}</button>`).join('')}</div>`}
+          ${['qr', 'avatar', 'logo'].includes(sel) ? '' : `<span class="muted" style="font-weight:700;font-size:11px">COLOUR</span>
+          <div class="chips" style="gap:9px">${SWATCH.map((col) => `<button class="sw ${c.colors[sel] === col ? 'on' : ''}" style="background:${col};width:34px;height:34px" data-a="scolor" data-c="${col}" aria-label="Colour ${col}"></button>`).join('')}</div>`}
+          <button class="btn line sm" data-a="sresetone">Put ${it ? it[1].toLowerCase() : 'it'} back to how it was</button></div>` : '');
+    } else if (v.tab === 'colors') {
+      const isLux = d.template === 'lux', isSplit = d.template === 'split';
+      body = `<div class="box"><h2>Card background</h2><div class="chips" style="gap:9px">${BG_PAIRS.map((b, i) => `<button class="sw" style="background:linear-gradient(135deg,${b[0]},${b[1]})" data-a="sbg" data-i="${i}" aria-label="Background"></button>`).join('')}</div>
+        <h2>${isLux ? 'Metal' : 'Main colour'}</h2><div class="chips" style="gap:9px">${isLux
+          ? Object.keys(D.METALS).map((m) => `<button class="sw" style="background:linear-gradient(135deg,${D.METALS[m].stops.join(',')})" data-a="smetal" data-m="${m}" aria-label="${m}"></button>`).join('')
+          : ACCENTS.map((a) => `<button class="sw ${(isSplit ? d.split.main : d.accent) === a ? 'on' : ''}" style="background:${a}" data-a="saccent" data-c="${a}" aria-label="Colour ${a}"></button>`).join('')}</div>
+        <h2>Writing colour</h2><div class="chips" style="gap:9px">${['#FFFFFF', '#F5F1E8', '#E9CF8A', '#111111', '#1E293B', '#3B2416'].map((c2) => `<button class="sw" style="background:${c2}" data-a="sink" data-c="${c2}" aria-label="Writing ${c2}"></button>`).join('')}</div></div>`;
+    } else {
+      body = `<div class="box"><h2>Card shape</h2><div class="two"><button class="btn ${S.settings.orientation === 'portrait' ? 'pri' : 'line'}" style="flex:1" data-a="sorient" data-o="portrait">▯ Vertical</button><button class="btn ${S.settings.orientation === 'landscape' ? 'pri' : 'line'}" style="flex:1" data-a="sorient" data-o="landscape">▭ Horizontal</button></div>
+        <p class="muted" style="margin:0">Positions are kept separately for the vertical and the horizontal card.</p>
+        <button class="btn line" data-a="sresetall">Put everything back where it was</button>
+        ${d.id[0] === 'u' ? `<button class="btn line" style="color:#DC2626" data-a="sdelete">Delete this design</button>` : ''}</div>`;
+    }
+    return `<div class="wrap"><div class="top"><button class="ib" data-a="home" aria-label="Cancel">‹</button><h1 style="font-size:22px;flex:1">Card studio</h1><button class="btn pri sm" data-a="ssave"><img src="${ICON('check')}" alt="">Save</button></div>
+      <div class="studio-stage"><div><div id="sstage" style="display:flex;justify-content:center;touch-action:none"></div><div id="stool" style="margin-top:8px"></div></div></div>
+      <div class="page"><div class="tabs">${[['move', 'Move & size'], ['colors', 'Colours'], ['shape', 'Shape']].map(([t, l]) => `<button class="${v.tab === t ? 'on' : ''}" data-a="stab" data-t="${t}">${l}</button>`).join('')}</div>${body}</div></div>`;
+  }
+  function renderStage() {
+    const box = $('#sstage'); if (!box || view.name !== 'studio') return;
+    const r = D.renderCard(view.d, view.p, { orientation: S.settings.orientation, vcard: vcard(view.p), editable: true, selected: view.sel });
+    const maxW = Math.min(window.innerWidth, 520) - 32, maxH = window.innerHeight * (S.settings.orientation === 'portrait' ? 0.44 : 0.32);
+    const k = view.k = Math.min(maxW / r.w, maxH / r.h);
+    box.innerHTML = `<div class="cardbox" id="scard" style="width:${r.w * k}px;height:${r.h * k}px"><div class="scaled" style="transform:scale(${k})">${r.html}</div></div>`;
+    const it = ITEMS.find((x) => x[0] === view.sel), sc = view.sel ? (cu().scales[view.sel] || 1) : 1;
+    $('#stool').innerHTML = view.sel
+      ? `<div class="tool"><button class="ib" data-a="ssize" data-d="-0.1" aria-label="Smaller">A−</button><b>${it ? it[1] : view.sel} · ${Math.round(sc * 100)}%</b><button class="ib" data-a="ssize" data-d="0.1" aria-label="Bigger">A+</button><button class="ib" data-a="sresetone" aria-label="Reset">⟲</button></div>`
+      : `<div class="tool"><b style="font-weight:600;color:var(--muted)">Tap anything on the card to change it</b></div>`;
+  }
+  function setScale(k, val) { cu().scales[k] = Math.max(0.4, Math.min(3, Math.round(val * 100) / 100)); }
+
+  // drag with one finger, pinch with two
+  const ptrs = new Map(); let drag = null;
+  document.addEventListener('pointerdown', (e) => {
+    if (view.name !== 'studio' || !e.target.closest('#scard')) return;
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ptrs.size === 1) {
+      const el = e.target.closest('[data-k]');
+      if (!el) { if (view.sel) { view.sel = null; render(); } return; }
+      const k = el.dataset.k;
+      if (view.sel !== k) { view.sel = k; view.keepScroll = window.scrollY; render(); view.keepScroll = 0; }
+      const off = cu().offsets[k] || [0, 0];
+      drag = { k, x0: e.clientX, y0: e.clientY, off0: off.slice(), moved: false };
+    } else if (ptrs.size === 2 && view.sel) {
+      const [a, b] = [...ptrs.values()];
+      drag = { k: view.sel, pinch: Math.hypot(a.x - b.x, a.y - b.y), s0: cu().scales[view.sel] || 1 };
+    }
+    e.preventDefault();
+  });
+  document.addEventListener('pointermove', (e) => {
+    if (!drag || !ptrs.has(e.pointerId)) return;
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const el = document.querySelector(`#scard [data-k="${drag.k}"]`); if (!el) return;
+    const c = cu();
+    if (drag.pinch && ptrs.size >= 2) {
+      const [a, b] = [...ptrs.values()];
+      setScale(drag.k, drag.s0 * Math.hypot(a.x - b.x, a.y - b.y) / drag.pinch);
+    } else if (!drag.pinch) {
+      c.offsets[drag.k] = [Math.round(drag.off0[0] + (e.clientX - drag.x0) / view.k), Math.round(drag.off0[1] + (e.clientY - drag.y0) / view.k)];
+      drag.moved = true;
+    }
+    const off = c.offsets[drag.k] || [0, 0];
+    el.style.transform = `translate(${off[0]}px,${off[1]}px) scale(${c.scales[drag.k] || 1})`;
+    e.preventDefault();
+  }, { passive: false });
+  const endPtr = (e) => { ptrs.delete(e.pointerId); if (!ptrs.size && drag) { drag = null; renderStage(); } };
+  document.addEventListener('pointerup', endPtr);
+  document.addEventListener('pointercancel', endPtr);
 
   /* ---------- sheets ---------- */
   function sheet(html) {
@@ -574,6 +682,27 @@
         im.batches.forEach((b) => b.rows.forEach((k) => { const r = byKey[k]; S.contacts.unshift(newContact({ name: r.name, title: r.title, company: r.company, phone: r.phone, email: r.email, website: r.website, groupId: b.groupId, createdAt: now }, 'import')); n++; }));
         save(); go({ name: 'home' }); toast(n + ' contacts added. The rest were not added.'); break;
       }
+      case 'studio': openStudio(); break;
+      case 'stab': view.tab = el.dataset.t; render(); break;
+      case 'ssel': view.sel = view.sel === el.dataset.k ? null : el.dataset.k; view.keepScroll = window.scrollY; render(); view.keepScroll = 0; break;
+      case 'ssize': if (view.sel) { setScale(view.sel, (cu().scales[view.sel] || 1) + Number(el.dataset.d)); renderStage(); } break;
+      case 'nudge': if (view.sel) { const c = cu(), o = c.offsets[view.sel] || [0, 0]; c.offsets[view.sel] = [o[0] + Number(el.dataset.x), o[1] + Number(el.dataset.y)]; renderStage(); } break;
+      case 'sfont': { const c = cu(); if (c.fonts[view.sel] === el.dataset.f) delete c.fonts[view.sel]; else c.fonts[view.sel] = el.dataset.f; view.keepScroll = window.scrollY; render(); view.keepScroll = 0; break; }
+      case 'scolor': { const c = cu(); if (c.colors[view.sel] === el.dataset.c) delete c.colors[view.sel]; else c.colors[view.sel] = el.dataset.c; view.keepScroll = window.scrollY; render(); view.keepScroll = 0; break; }
+      case 'sresetone': if (view.sel) { const c = cu(); ['offsets', 'scales', 'fonts', 'colors'].forEach((x) => delete c[x][view.sel]); view.keepScroll = window.scrollY; render(); view.keepScroll = 0; } break;
+      case 'sresetall': if (confirm('Put every element back where it was?')) { view.d.custom = {}; render(); } break;
+      case 'sorient': st.orientation = el.dataset.o; save(); view.sel = null; render(); break;
+      case 'sbg': { const b = BG_PAIRS[Number(el.dataset.i)]; view.d.bg = b.slice(); if (view.d.template !== 'split') { const lt = D.isLight(b[1]); view.d.ink = lt ? '#111111' : '#F5F5F4'; view.d.sub = lt ? '#475569' : '#C9C9C9'; } renderStage(); break; }
+      case 'saccent': { const a2 = el.dataset.c; if (view.d.template === 'split') view.d.split = { main: a2, deep: deepen(a2) }; else view.d.accent = a2; view.keepScroll = window.scrollY; render(); view.keepScroll = 0; break; }
+      case 'smetal': view.d.metal = el.dataset.m; view.d.accent = D.METALS[el.dataset.m].mid; renderStage(); break;
+      case 'sink': view.d.ink = el.dataset.c; view.d.sub = el.dataset.c; renderStage(); break;
+      case 'ssave': {
+        const d = view.d; S.myDesigns = S.myDesigns || [];
+        if (d.id[0] === 'u' && S.myDesigns.some((x) => x.id === d.id)) S.myDesigns = S.myDesigns.map((x) => (x.id === d.id ? d : x));
+        else { d.id = 'u' + Date.now().toString(36); d.name = d.name.replace(/ \(mine\)$/, '') + ' (mine)'; S.myDesigns.unshift(d); }
+        S.profile = view.p; st.designId = d.id; save(); go({ name: 'home' }); toast('Design saved'); break;
+      }
+      case 'sdelete': if (confirm('Delete this design?')) { S.myDesigns = (S.myDesigns || []).filter((x) => x.id !== view.d.id); st.designId = D.BUILTIN[0].id; save(); go({ name: 'home' }); } break;
       case 'excel': exportExcel().catch(() => toast('Could not make the Excel file')); break;
       case 'backup': deliver(new Blob([JSON.stringify(S)], { type: 'application/json' }), 'MyCard-backup.json'); break;
       case 'restore': {
@@ -595,6 +724,7 @@
   document.addEventListener('input', (e) => {
     const t = e.target;
     if (t.id === 'q') { query = t.value; const k = query.trim().toLowerCase(); const box = $('#results'); if (box) box.innerHTML = k ? resultsHtml(S.contacts.filter((c) => (c.name + ' ' + c.company + ' ' + c.phone + ' ' + c.email + ' ' + c.title).toLowerCase().includes(k)).slice(0, 60), k) : groupsHtml(theme()); }
+    if (t.id === 'stext' && view.name === 'studio') { view.p[t.dataset.field] = t.value; renderStage(); }
     if (t.id === 'gq') { view.q = t.value; const pos = t.selectionStart; render(); const n = $('#gq'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }
     if (t.id === 'iq') { view.im.q = t.value; const pos = t.selectionStart; render(); const n = $('#iq'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }
   });

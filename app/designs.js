@@ -244,6 +244,14 @@
 
   const companyMark = (color, size) => `<svg viewBox="0 0 40 40" width="${size}" height="${size}" aria-hidden="true"><path d="M20 3 L35 11.5 V28.5 L20 37 L5 28.5 V11.5 Z" fill="none" stroke="${color}" stroke-width="3"/><path d="M13 27 V15 L20 22 L27 15 V27" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round"/></svg>`;
 
+  const ROWKEY = { phone: 'phone', mail: 'email', web: 'web', pin: 'location' };
+  const STUDIO_FONTS = {
+    modern: "-apple-system, 'Segoe UI', Roboto, sans-serif", light: "'Helvetica Neue', 'Avenir Next', sans-serif-light, sans-serif",
+    condensed: "'Avenir Next Condensed', 'Arial Narrow', sans-serif-condensed, sans-serif", classic: "Georgia, 'Times New Roman', serif",
+    elegant: "Didot, 'Bodoni 72', 'Playfair Display', serif", script: "'Snell Roundhand', 'Brush Script MT', 'Segoe Script', cursive",
+    code: "Menlo, Consolas, monospace", playful: "'Chalkboard SE', 'Comic Sans MS', 'Marker Felt', cursive",
+  };
+
   /* ---------- the card ---------- */
   function renderCard(d, p, opts) {
     const o = opts || {};
@@ -251,6 +259,14 @@
     const B = land ? BASE.landscape : BASE.portrait;
     const w = B.w, h = B.h;
     const L = d.layout, sz = d.sizes;
+    const cu = (d.custom && d.custom[land ? 'landscape' : 'portrait']) || {};
+    // every element sits in its own box, so it can be moved, resized, re-fonted and re-coloured on its own
+    const W = (k, html) => {
+      if (!html) return '';
+      const off = (cu.offsets || {})[k] || [0, 0], sc = (cu.scales || {})[k] || 1, f = (cu.fonts || {})[k], c = (cu.colors || {})[k];
+      const sel = o.selected === k;
+      return `<div data-k="${k}" class="ck${f ? ' kf' : ''}${c ? ' kc' : ''}" style="position:relative;min-width:0;max-width:100%;transform:translate(${off[0]}px,${off[1]}px) scale(${sc});${f ? `--kf:${STUDIO_FONTS[f]};` : ''}${c ? `--kc:${c};` : ''}${sel ? 'outline:2px dashed #3B82F6;outline-offset:3px;border-radius:6px;background:rgba(59,130,246,.10);z-index:5;' : ''}${o.editable ? 'cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;' : ''}">${html}</div>`;
+    };
     const metal = d.metal ? METALS[d.metal] : null;
     const font = FONT[d.font || 'sans'];
     const nameColor = metal && d.template === 'lux' && !isLight(d.bg[1]) ? metal.text : d.ink;
@@ -267,25 +283,25 @@
     const icon = (i) => L.icons === 'circle'
       ? `<span style="width:22px;height:22px;border-radius:11px;background:${iconBg};display:inline-flex;align-items:center;justify-content:center;flex:none">${lineIcon(i, iconFg, 12)}</span>`
       : `<span style="flex:none;display:inline-flex">${lineIcon(i, iconBg, 15)}</span>`;
-    const avatar = (size, ring) => `<div class="c-av" style="width:${size}px;height:${size}px;border-radius:50%;padding:3px;background:${ring};flex:none;box-sizing:border-box">${circleImg
+    const avatar = (size, ring) => W('avatar', `<div class="c-av" style="width:${size}px;height:${size}px;border-radius:50%;padding:3px;background:${ring};flex:none;box-sizing:border-box">${circleImg
       ? `<img src="${esc(circleImg)}" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:${p.circle === 'logo' ? 'contain' : 'cover'};background:${p.circle === 'logo' && !isLight(d.bg[0]) ? 'rgba(255,255,255,.08)' : '#FFF'}">`
-      : `<div style="width:100%;height:100%;border-radius:50%;background:${isLight(d.bg[0]) ? '#E5E7EB' : '#1F2937'};display:flex;align-items:center;justify-content:center;font-weight:800;font-size:${size / 3.3}px;color:${isLight(d.bg[0]) ? '#334155' : ring}">${esc(initials(p.name))}</div>`}</div>`;
-    const logoEl = (color) => logoTop ? `<img src="${esc(p.logo)}" alt="" style="height:${sz.logo}px;max-width:${sz.logo * 3.2}px;object-fit:contain">` : (d.template === 'lux' ? companyMark(color, sz.logo) : '');
+      : `<div style="width:100%;height:100%;border-radius:50%;background:${isLight(d.bg[0]) ? '#E5E7EB' : '#1F2937'};display:flex;align-items:center;justify-content:center;font-weight:800;font-size:${size / 3.3}px;color:${isLight(d.bg[0]) ? '#334155' : ring}">${esc(initials(p.name))}</div>`}</div>`);
+    const logoEl = (color) => W('logo', logoTop ? `<img src="${esc(p.logo)}" alt="" style="height:${sz.logo}px;max-width:${sz.logo * 3.2}px;object-fit:contain">` : (d.template === 'lux' ? companyMark(color, sz.logo) : ''));
     const qrTile = metal ? metal.tile : '#FFFFFF';
     const qrPx = land ? Math.round(sz.qr * .92) : sz.qr;
     const corners = (c) => ['left:0;top:0;border-left:2.5px solid;border-top:2.5px solid;border-top-left-radius:7px', 'right:0;top:0;border-right:2.5px solid;border-top:2.5px solid;border-top-right-radius:7px', 'left:0;bottom:0;border-left:2.5px solid;border-bottom:2.5px solid;border-bottom-left-radius:7px', 'right:0;bottom:0;border-right:2.5px solid;border-bottom:2.5px solid;border-bottom-right-radius:7px'].map((s) => `<span style="position:absolute;width:16px;height:16px;border-color:${c};${s}"></span>`).join('');
     const pillBg = metal ? metal.mid : d.accent;
-    const qrBlock = `<div style="display:flex;flex-direction:column;align-items:center">
+    const qrBlock = W('qr', `<div style="display:flex;flex-direction:column;align-items:center">
       <div style="position:relative;padding:${L.qrFrame === 'corners' ? 8 : 0}px">${L.qrFrame === 'corners' ? corners(pillBg) : ''}
         <div class="c-qr" role="button" tabindex="0" aria-label="Show QR code larger" style="border:0;padding:8px;border-radius:12px;background:${qrTile};box-shadow:0 6px 14px -6px rgba(0,0,0,.45);display:block">${vcard ? qrSvg(vcard, qrPx) : `<div style="width:${qrPx}px;height:${qrPx}px"></div>`}</div></div>
-      ${L.pill ? `<div style="margin-top:6px;padding:4px 14px;border-radius:99px;background:${pillBg};font-size:11px;font-weight:800;color:${isLight(pillBg) ? '#1A1408' : '#FFF'}">Scan to Connect</div>` : ''}</div>`;
-    const details = (tc, weight) => L.details ? `<div style="display:flex;flex-direction:column;gap:7px">${rows.map(([i, t]) => `<div style="display:flex;align-items:center;gap:9px;min-width:0">${icon(i)}<span style="color:${tc};font-size:${sz.text}px;font-weight:${weight};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(t)}</span></div>`).join('')}</div>` : '';
+      ${L.pill ? `<div style="margin-top:6px;padding:4px 14px;border-radius:99px;background:${pillBg};font-size:11px;font-weight:800;color:${isLight(pillBg) ? '#1A1408' : '#FFF'}">Scan to Connect</div>` : ''}</div>`);
+    const details = (tc, weight) => L.details ? `<div style="display:flex;flex-direction:column;gap:7px">${rows.map(([i, t]) => W(ROWKEY[i], `<div style="display:flex;align-items:center;gap:9px;min-width:0">${icon(i)}<span style="color:${tc};font-size:${sz.text}px;font-weight:${weight};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(t)}</span></div>`)).join('')}</div>` : '';
 
     let body = '';
     if (d.template === 'split') {
       const s = d.split;
-      const head = L.header !== 'hidden' ? `<div style="display:flex;align-items:center;gap:10px">${logoTop ? `<img src="${esc(p.logo)}" alt="" style="height:${sz.logo}px;max-width:${sz.logo * 3}px;object-fit:contain">` : `<svg viewBox="0 0 48 32" width="${sz.logo * 1.4}" height="${sz.logo}" aria-hidden="true"><path d="M14 2 H34 L46 16 L34 30 H14 L2 16 Z" fill="none" stroke="${s.main}" stroke-width="3.5"/><path d="M20 9 L13 16 L20 23 M28 9 L35 16 L28 23" fill="none" stroke="${s.main}" stroke-width="3.5"/></svg>`}<span style="font-size:15px;font-weight:800;color:${s.main};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc((p.company || 'Your company').toUpperCase())}</span></div>` : '';
-      const name = `<div style="min-width:0"><div style="color:#FFF;font-size:${sz.name}px;font-weight:900;line-height:1.1">${esc((p.name || 'Your name').toUpperCase())}</div><div style="color:#FFFFFFE6;font-size:10.5px;font-weight:700;letter-spacing:1.2px;margin-top:5px">${esc((p.title || '').toUpperCase())}</div></div>`;
+      const head = L.header !== 'hidden' ? `<div style="display:flex;align-items:center;gap:10px">${W('logo', logoTop ? `<img src="${esc(p.logo)}" alt="" style="height:${sz.logo}px;max-width:${sz.logo * 3}px;object-fit:contain">` : `<svg viewBox="0 0 48 32" width="${sz.logo * 1.4}" height="${sz.logo}" aria-hidden="true"><path d="M14 2 H34 L46 16 L34 30 H14 L2 16 Z" fill="none" stroke="${s.main}" stroke-width="3.5"/><path d="M20 9 L13 16 L20 23 M28 9 L35 16 L28 23" fill="none" stroke="${s.main}" stroke-width="3.5"/></svg>`)}${W('company', `<span style="font-size:15px;font-weight:800;color:${s.main};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc((p.company || 'Your company').toUpperCase())}</span>`)}</div>` : '';
+      const name = `<div style="min-width:0">${W('name', `<div style="color:#FFF;font-size:${sz.name}px;font-weight:900;line-height:1.1">${esc((p.name || 'Your name').toUpperCase())}</div>`)}${W('title', `<div style="color:#FFFFFFE6;font-size:10.5px;font-weight:700;letter-spacing:1.2px;margin-top:5px">${esc((p.title || '').toUpperCase())}</div>`)}</div>`;
       if (land) {
         const cut = w * .5;
         body = splitDecor(d, w, h, true) + `<div style="position:absolute;left:20px;top:20px;width:${cut - 40}px;display:flex;flex-direction:column;gap:16px">${head}${details('#222', 600)}</div>
@@ -301,7 +317,7 @@
       const isClean = d.template === 'clean';
       const headColor = isClean && d.clean.head === 'solid' && d.clean.headColor === '#F97316' ? '#FFFFFF' : d.ink;
       const mk = metal ? metal.mid : d.accent;
-      const companyText = (big) => logoTop ? '' : `<span style="color:${big ? (metal ? metal.text : headColor) : headColor};font-size:${big ? 16 : 12.5}px;font-weight:700;letter-spacing:${big ? 1.4 : 0}px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(big ? (p.company || 'Your company').toUpperCase() : p.company)}</span>`;
+      const companyText = (big) => logoTop ? '' : W('company', `<span style="color:${big ? (metal ? metal.text : headColor) : headColor};font-size:${big ? 16 : 12.5}px;font-weight:700;letter-spacing:${big ? 1.4 : 0}px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(big ? (p.company || 'Your company').toUpperCase() : p.company)}</span>`);
       const header = L.header === 'hidden' ? '' : `<div style="position:relative;${isClean ? `height:${HEAD}px;` : `padding-top:${land ? 14 : 20}px;`}padding-left:20px;padding-right:20px;display:flex;align-items:center;${isClean ? 'overflow:hidden;' : ''}">
           ${isClean ? cleanHead(d, w) : ''}
           <div style="position:relative;flex:1;display:flex;${L.header === 'center' ? `flex-direction:${land ? 'row' : 'column'};justify-content:center;gap:${land ? 8 : 4}px` : 'justify-content:space-between;gap:8px'};align-items:center;min-width:0">
@@ -311,11 +327,11 @@
       const ident = `<div style="display:flex;${center ? 'flex-direction:column;gap:8px' : 'gap:14px'};align-items:center;margin-top:${L.header === 'hidden' ? (d.template === 'art' && !land ? 56 : 22) : 10}px">
           ${avatar(land ? sz.avatar * .85 : sz.avatar, metal ? metal.mid : d.accent)}
           <div style="${center ? 'text-align:center' : 'flex:1;min-width:0'}">
-            <div style="color:${nameColor};font-size:${sz.name}px;font-weight:800;letter-spacing:-.2px;line-height:1.15">${esc(p.name || 'Your name')}</div>
-            <div style="color:${d.sub};font-size:12.5px;margin-top:3px">${esc(p.title)}</div>
-            ${L.header === 'hidden' || logoTop ? `<div style="color:${d.accent};font-size:12.5px;font-weight:700;margin-top:2px">${esc(p.company)}</div>` : ''}
+            ${W('name', `<div style="color:${nameColor};font-size:${sz.name}px;font-weight:800;letter-spacing:-.2px;line-height:1.15">${esc(p.name || 'Your name')}</div>`)}
+            ${W('title', p.title ? `<div style="color:${d.sub};font-size:12.5px;margin-top:3px">${esc(p.title)}</div>` : '')}
+            ${L.header === 'hidden' || logoTop ? W('company', `<div style="color:${d.accent};font-size:12.5px;font-weight:700;margin-top:2px">${esc(p.company)}</div>`) : ''}
           </div></div>`;
-      const divider = `<div style="height:1px;margin-top:12px;background:${mk};opacity:.45"></div>`;
+      const divider = W('divider', `<div style="height:1px;margin-top:12px;background:${mk};opacity:.45"></div>`);
       const footH = isClean ? FOOT : (d.template === 'lux' ? 26 : land ? 20 : 40);
       body = (isClean ? cleanFrame(d, w, h) : '') + (d.template === 'lux' ? luxDecor(d, land) : '') + (d.template === 'art' ? artDecor(d, land) : '') + header +
         (land
@@ -330,5 +346,5 @@
     return { html: outer, w: d.template === 'lux' ? w + 6 : w, h: d.template === 'lux' ? h + 6 : h };
   }
 
-  window.CardDesigns = { BUILTIN, METALS, renderCard, isLight, lum, esc, initials };
+  window.CardDesigns = { STUDIO_FONTS, BUILTIN, METALS, renderCard, isLight, lum, esc, initials };
 })();

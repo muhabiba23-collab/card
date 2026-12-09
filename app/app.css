@@ -128,3 +128,14 @@ label.f input, .inp { height: 46px; border: 1px solid var(--border); border-radi
 .prog { height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; }
 .prog i { display: block; height: 100%; background: var(--btn); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+.kc, .kc * { color: var(--kc) !important; }
+.kf, .kf * { font-family: var(--kf) !important; }
+.studio-stage { display: flex; justify-content: center; padding: 8px 0 12px; position: sticky; top: 0; z-index: 3; background: var(--bg); }
+.tabs { display: flex; gap: 6px; background: var(--surface); padding: 4px; border-radius: 14px; }
+.tabs button { flex: 1; height: 38px; border: 0; border-radius: 10px; background: transparent; font-weight: 700; font-size: 13px; }
+.tabs button.on { background: var(--btn); color: var(--btnText); }
+.tool { display: flex; align-items: center; gap: 6px; background: var(--surface); border-radius: 16px; padding: 6px; }
+.tool .ib { width: 42px; height: 42px; font-size: 16px; font-weight: 800; box-shadow: none; background: var(--surface2); }
+.tool b { flex: 1; text-align: center; font-size: 13px; }
+.edit-row { display: flex; gap: 8px; padding: 10px 16px 0; }
+.edit-row .btn { flex: 1; }
